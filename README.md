@@ -1,6 +1,6 @@
 # Video Browser MCP
 
-[![selftest](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml/badge.svg)](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml) ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
+[![selftest](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml/badge.svg)](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml) ![license: MIT](https://img.shields.io/badge/license-MIT-blue) [![Glama](https://glama.ai/mcp/servers/KK4HFJ/video-browser-mcp/badges/score.svg)](https://glama.ai/mcp/servers/KK4HFJ/video-browser-mcp)
 
 An MCP server that lets Claude (or an n8n agent) browse and "watch" a video library. It searches what was said, reads the transcript around a moment, and looks at stills, scene changes or a timestamped contact-sheet grid. It's the companion to the Playwright browser MCP.
 
