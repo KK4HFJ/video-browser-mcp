@@ -1,8 +1,26 @@
 # Video Browser MCP
 
+[![selftest](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml/badge.svg)](https://github.com/KK4HFJ/video-browser-mcp/actions/workflows/selftest.yml) ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 An MCP server that lets Claude (or an n8n agent) browse and "watch" a video library. It searches what was said, reads the transcript around a moment, and looks at stills, scene changes or a timestamped contact-sheet grid. It's the companion to the Playwright browser MCP.
 
 > **Setting this up with an AI assistant?** Point it at [AGENTS.md](AGENTS.md). That file walks it through checks, setup, verification and known faults, one step at a time.
+
+## What it looks like
+
+A real run on an 8:30 screen-recorded tutorial, on a Raspberry Pi 5. Whisper `base` transcribed it in 6.3 minutes (163 segments).
+
+**Search, then jump to the moment.** `search_transcripts("weather")` returned 17 timestamped hits in under a second. The first hit, at `[00:00]`, is "This is a weather station panel running on my laptop." `get_frames_at_timestamps(["0:01"])` shows exactly that:
+
+<img src="docs/test-results/2026-12-12-weather/weather_hit_00-01.jpg" alt="Frame at 00:01: the Open-Meteo weather panel the narrator is describing" width="640">
+
+**Skim the whole video in one image.** `get_contact_sheet(cols=4, rows=4)` gives 16 moments with timestamps, for about the token cost of a single frame:
+
+<img src="docs/test-results/2026-12-12-weather/contact_sheet_4x4.jpg" alt="4x4 contact sheet of the 8:30 video, each tile stamped with its time" width="640">
+
+Full results: [docs/test-results/2026-12-12-weather](docs/test-results/2026-12-12-weather/weather_video_v2_results.md)
+
+## How it works
 
 ```
 videos/ + yt-dlp ──► catalog (SQLite) ──► transcripts (captions → Whisper fallback, FTS5 search)
