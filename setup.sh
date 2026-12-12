@@ -33,7 +33,7 @@ cat <<EOF
 
 == Up. Endpoint: http://$IP:$PORT/mcp ==
 
-Claude Code (run on your laptop):
+Claude Code (run on your PC):
   claude mcp add -s user --transport http video-browser http://$IP:$PORT/mcp --header "Authorization: Bearer $TOKEN"
 
 n8n MCP Client Tool:

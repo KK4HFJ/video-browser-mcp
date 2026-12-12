@@ -27,9 +27,9 @@ videos/ + yt-dlp ──► catalog (SQLite) ──► transcripts (captions → 
 
 Timestamps can be given as `83`, `83.5`, `1:23` or `01:01:23`.
 
-## Deploy on the lab Pi 5
+## Deploy on the Pi (server)
 
-Run these from your laptop on R24_Lab. They work the same in PowerShell or a Linux shell. Replace `USER` with your login on the Pi.
+Run these from your PC, on the same network as the Pi. They work the same in PowerShell or a Linux shell. Replace `USER` with your login on the Pi, and `192.168.1.189` with the Pi's IP address if yours differs.
 
 ```bash
 # 1. copy the bundle to the Pi (from the folder where you unzipped it)
@@ -62,13 +62,13 @@ Check the Whisper result a minute later with the command the script prints, and 
 
 Clean up afterwards with `sudo rm -rf videos/_selftest data/selftest_out`. The container writes as root, which is why `sudo` is needed. Then have Claude run `scan_library` so the test entries drop out of the index.
 
-### Connect Claude Code (laptop)
+### Connect Claude Code (your PC)
 ```bash
 claude mcp add -s user --transport http video-browser http://192.168.1.189:8765/mcp --header "Authorization: Bearer YOUR_TOKEN"
 ```
 `setup.sh` prints this command with your token and port already filled in. Keep `-s user`: without it, Claude Code adds the server to the current folder's project only, and it disappears when you start `claude` anywhere else.
 
-### Connect n8n (the n8n on the Pi, or any n8n that can reach the lab LAN)
+### Connect n8n (the n8n on the Pi, or any n8n that can reach the Pi)
 1. In the AI Agent node, add **Tools → MCP Client Tool**.
 2. Set the endpoint to `http://192.168.1.189:8765/mcp` and the server transport to **HTTP Streamable**.
 3. Set authentication to **Bearer Auth**, with the token from `.env`.
@@ -86,7 +86,7 @@ docker compose restart              # after editing .env
 ```
 
 ## Network note
-`ingest_url` downloads through the Pi's upstream, which here is the facility wall jack. Scan, search, frames and transcription of local files use no network at all. The Whisper model download is a one-time fetch from Hugging Face. If YouTube downloads aren't appropriate or are filtered on that network:
+`ingest_url` downloads through the Pi's internet connection. Scan, search, frames and transcription of local files use no network at all. The Whisper model download is a one-time fetch from Hugging Face. If YouTube downloads aren't allowed or are filtered on your network:
 - `ingest_url(url, captions_only=true)` pulls only a few KB of caption text.
 - Or download elsewhere and drop the files into `videos/`.
 
@@ -112,7 +112,7 @@ If `setup.sh` fails with `address already in use`, set `VB_HOST_PORT=8766` (or a
 
 ## Tuning
 - **Whisper:** `VB_WHISPER_MODEL=base` runs at about real-time on 2 Pi 5 cores. `small` is noticeably more accurate and about 2–3× slower. Change it in `.env`, then run `docker compose restart`.
-- **CPU share:** `cpus: "2.0"` in `docker-compose.yml` holds Whisper to 2 of the 4 cores, so the PanelWorks broker and n8n stay responsive.
+- **CPU share:** `cpus: "2.0"` in `docker-compose.yml` holds Whisper to 2 of the 4 cores, so other services on the Pi stay responsive.
 - **Images:** a 4×4 contact sheet costs about one image's worth of tokens, compared with 16 for separate frames. Skim with the sheet, then zoom in on single frames at `width=384`–`512`. Use 1024 or more only when it needs to read small text.
 
 ## Not built yet (good next steps)
