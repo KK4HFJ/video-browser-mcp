@@ -1,0 +1,16 @@
+services:
+  video-browser:
+    build: .
+    container_name: video-browser
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./videos:/media/videos        # your library (drop files here; ingest_url downloads into ./videos/downloads)
+      - ./data:/data                  # SQLite index, frame cache, Whisper models
+    ports:
+      # Host port from VB_HOST_PORT in .env (default 8765); the container always listens on 8765.
+      # All interfaces, protected by VB_TOKEN.
+      - "${VB_HOST_PORT:-8765}:8765"
+    # Hold Whisper to 2 cores so other services on the box stay responsive.
+    # (No mem_limit: Raspberry Pi OS ships with the memory cgroup off, so Docker ignores it.)
+    cpus: "2.0"

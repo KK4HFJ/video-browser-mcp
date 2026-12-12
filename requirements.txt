@@ -1,0 +1,7 @@
+mcp==2.3.0
+uvicorn>=0.30
+yt-dlp[default]>=2026.12.6
+faster-whisper>=1.2.1
+# faster-whisper 1.2.1 passes av.open(metadata_errors=...), which PyAV 19 removed
+av<19
+pillow>=11

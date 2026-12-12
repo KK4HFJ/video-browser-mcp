@@ -1,0 +1,7 @@
+# secrets and local state
+.env
+data/
+videos/
+test_out/
+__pycache__/
+*.pyc
