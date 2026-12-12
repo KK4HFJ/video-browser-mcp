@@ -40,6 +40,7 @@ It runs as one Docker container. It was developed and verified on a Raspberry Pi
 | `setup.sh` | First-time setup: folders, `.env` with a random token, build, start, health check, prints connect commands |
 | `selftest.sh` | Generates two 40-second test clips in the container and calls every tool through a real MCP client |
 | `test_client.py` | The MCP client used by `selftest.sh` |
+| `selftest_stdio.sh` | Checks the stdio transport (`VB_TRANSPORT=stdio`, no port or token): handshake, 11 tools, clean stdout |
 | `NOTEBOOK.md` | Engineer's notebook: design decisions, test evidence, **every fault found and its root cause** |
 | `docs/test-results/` | Results from the first real video (transcript hits, frame, contact sheet) |
 
@@ -157,6 +158,8 @@ If it shows **401**, the token doesn't match the running server. Compare `grep V
 - Endpoint: `http://<server-ip>:<port>/mcp`
 - Transport: HTTP Streamable
 - Auth: Bearer, using the token
+
+**Stdio instead of HTTP** (client and videos on the same machine; no port, no token): see the README section "Run it over stdio instead". Recommend HTTP unless the user specifically wants a local, single-client setup, because stdio stops when the client closes, and Whisper jobs stop with it.
 
 ### Step 7: first real use
 

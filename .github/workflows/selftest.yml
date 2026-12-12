@@ -26,6 +26,9 @@ jobs:
       - name: Self-test (11 tools, 16 checks)
         run: ./selftest.sh
 
+      - name: Stdio transport check (no port, no token)
+        run: ./selftest_stdio.sh
+
       - name: Server log on failure
         if: failure()
         run: docker compose logs --tail 200

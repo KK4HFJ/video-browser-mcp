@@ -95,6 +95,19 @@ claude mcp add -s user --transport http video-browser http://192.168.1.189:8765/
 
 If n8n runs in Docker on the same Pi, the LAN IP still works from inside its container.
 
+### Run it over stdio instead (local, no port, no token)
+For a client that launches the server itself, on the same machine as your videos, set `VB_TRANSPORT=stdio`. There's no network port, so there's no token either. With Docker:
+```bash
+claude mcp add -s user video-browser -- docker run -i --rm --no-healthcheck \
+  -e VB_TRANSPORT=stdio -v ~/videos:/media/videos -v ~/vb-data:/data video-browser-mcp:latest
+```
+Build the image first with `docker build -t video-browser-mcp:latest .`. Without Docker, after `pip install -r requirements.txt` (ffmpeg must be installed):
+```bash
+claude mcp add -s user -e VB_TRANSPORT=stdio -e VB_LIBRARY=$HOME/videos -e VB_DATA=$HOME/vb-data \
+  video-browser -- python3 /path/to/server.py
+```
+Use HTTP for the Pi setup above: one always-on server that several clients share, and Whisper jobs keep running between sessions. `./selftest_stdio.sh` checks the stdio path.
+
 ### Adding your own videos
 Copy files into `~/video-browser-mcp/videos/`; subfolders are fine. A `.srt` or `.vtt` file with the same base name gets used as the transcript. Then ask Claude to run `scan_library`. Anything without captions can be run through `transcribe(video_id)`.
 
