@@ -95,7 +95,7 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 - Scan: found, ID `4594ce73d0`, 8:30, 1920×1080. The two self-test entries were dropped from the index once their files were deleted.
 - A 4×4 contact sheet alone was enough for Claude to describe the video: the Open-Meteo weather panel, choosing a location on Google Maps, the form designer and its `wx.Fill` mapping dialog, the local Open-Meteo simulator, and a thunderstorm alert frame.
 - After the PyAV pin: `decode_audio` returned 511 s of 16 kHz audio inside the container.
-- **Transcription:** Whisper `base`, int8, 2 cores on the Pi. Job `5e609721` auto-detected English and produced **163 segments**. Duration was **about 6–10 minutes** for 8:30 of video, roughly 0.7–1.2× real-time. That's bracketed by polling: it was still running at 14:04 and done by 14:07:46. Jobs `3225b2a5`, `7f76dbfa` and `67e243cf` were the three F10 failures before the rebuild.
+- **Transcription:** Whisper `base`, int8, 2 cores on the Pi. Job `5e609721` auto-detected English and produced **163 segments**. Duration was **6.3 minutes** for 8:30 of video, **0.74× real-time** (faster than playback). That figure is `finished − created` from the `jobs` table, so it includes any queue wait. Jobs `3225b2a5`, `7f76dbfa` and `67e243cf` were the three F10 failures before the rebuild.
 - **Search:** `"weather"` returned **17 hits**, 00:00 through 08:04, in under a second.
 - **Hit-to-frame check:** the best hit is 00:00, "This is a weather station panel running on my laptop." The frame at 00:01 shows exactly that panel: 56.4 °F, overcast, wind 5 mph from E with gusts to 7, 86% humidity, 30.00 inHg, and "All normal" on the alerts bar.
 - **Accuracy on `base`:** everyday speech came out clean. The errors were all project-specific names: "lawn" for LON, "OpenMedia" and "OpenMETIO" for Open-Meteo, and "dashsimulator" for `--simulator`. Common words like "weather" still search fine; search on proper nouns would miss. See the hint-prompt item in section 8.
@@ -135,10 +135,10 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 
 ## 8. Open items
 
-- [x] Confirm the first real Whisper transcription (4594ce73d0): 163 segments, about 6–10 minutes for 8:30, everyday speech accurate (see 5.3).
+- [x] Confirm the first real Whisper transcription (4594ce73d0): 163 segments, 6.3 minutes for 8:30 (0.74× real-time), everyday speech accurate (see 5.3).
 - [ ] **Vocabulary hints:** add an optional `prompt` argument to `transcribe`, passed to faster-whisper as `initial_prompt`. It biases recognition toward terms like "Open-Meteo, PanelWorks, WEATHER_LON". This is likely a cheaper fix for proper-noun errors than moving to `small`; try it first.
 - [ ] Decide whether `small` is worth 2–3× the transcription time, after trying vocabulary hints.
-- [ ] Have `job_status` print each job's run time. The `jobs` table already stores `created` and `finished`; the tool just doesn't show them, which is why the timing above is a polled range.
+- [ ] Have `job_status` print each job's run time. The `jobs` table already stores `created` and `finished`; the tool just doesn't show them, so the 6.3-minute figure in 5.3 came from a direct SQL query.
 - [ ] Test `ingest_url` on the facility network. Check that downloading is permitted; otherwise use `captions_only=true` or download elsewhere.
 - [ ] Hook up the n8n MCP Client Tool (Pi or VPS n8n).
 - [ ] Speaker diarization (sherpa-onnx segmentation). The `segments.speaker` column already exists and `get_transcript` already prints it.
