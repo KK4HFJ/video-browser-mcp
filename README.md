@@ -2,6 +2,8 @@
 
 An MCP server that lets Claude (or an n8n agent) browse and "watch" a video library. It searches what was said, reads the transcript around a moment, and looks at stills, scene changes or a timestamped contact-sheet grid. It's the companion to the Playwright browser MCP.
 
+> **Setting this up with an AI assistant?** Point it at [AGENTS.md](AGENTS.md). That file walks it through checks, setup, verification and known faults, one step at a time.
+
 ```
 videos/ + yt-dlp ──► catalog (SQLite) ──► transcripts (captions → Whisper fallback, FTS5 search)
                                      └──► frames (ffmpeg: timestamps | scene cuts | contact sheet)
