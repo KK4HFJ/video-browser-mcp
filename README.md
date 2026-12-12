@@ -19,8 +19,8 @@ videos/ + yt-dlp ──► catalog (SQLite) ──► transcripts (captions → 
 | `list_videos(query?, limit, offset)` | Lists videos with ID, length, resolution and transcript status. |
 | `get_video_info(video_id)` | Returns metadata, the YouTube description and chapters, and the transcript source. |
 | `ingest_url(url, captions_only?, wait_seconds)` | Downloads a video with yt-dlp, uses native captions first, and queues Whisper if there are none. `captions_only` returns the caption text without downloading. |
-| `transcribe(video_id, language?, force?)` | Runs faster-whisper on the CPU as a background job. |
-| `job_status(job_id?)` | Reports on download and transcription jobs. |
+| `transcribe(video_id, language?, force?, prompt?)` | Runs faster-whisper on the CPU as a background job. `prompt` is a vocabulary hint (e.g. `"PanelWorks, Open-Meteo, MPPT"`) that fixes misheard names; `VB_WHISPER_PROMPT` sets a default. |
+| `job_status(job_id?)` | Reports on download and transcription jobs, with queue wait and run time. |
 | `search_transcripts(query, video_id?)` | Full-text search over the spoken words, returning hits with timestamps. Supports `"phrase"`, `OR`, `NOT` and `prefix*`. |
 | `get_transcript(video_id, start, end)` | Returns `[mm:ss] text` lines for a time range. |
 | `get_frames_at_timestamps(video_id, [ts…], width)` | Returns up to 16 JPEG stills. |

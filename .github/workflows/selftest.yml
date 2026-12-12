@@ -1,0 +1,39 @@
+name: selftest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env with a throwaway token
+        run: |
+          cp .env.example .env
+          TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$TOKEN"
+          sed -i "s/^VB_TOKEN=.*/VB_TOKEN=$TOKEN/" .env
+
+      - name: Build and start (setup.sh)
+        run: ./setup.sh
+
+      - name: Self-test (11 tools, 16 checks)
+        run: ./selftest.sh
+
+      - name: Server log on failure
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Keep the frames the test produced
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-frames
+          path: data/selftest_out/
+          if-no-files-found: ignore

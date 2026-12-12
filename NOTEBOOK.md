@@ -136,9 +136,9 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 ## 8. Open items
 
 - [x] Confirm the first real Whisper transcription (4594ce73d0): 163 segments, 6.3 minutes for 8:30 (0.74× real-time), everyday speech accurate (see 5.3).
-- [ ] **Vocabulary hints:** add an optional `prompt` argument to `transcribe`, passed to faster-whisper as `initial_prompt`. It biases recognition toward terms like "Open-Meteo, PanelWorks, WEATHER_LON". This is likely a cheaper fix for proper-noun errors than moving to `small`; try it first.
+- [x] **Vocabulary hints (v1.1):** `transcribe(prompt=...)` and the `VB_WHISPER_PROMPT` default, passed to faster-whisper as `initial_prompt`. Tested with a stand-in model: the default, a per-call override, and a blank prompt (sent as none). Accuracy on the weather video is not yet re-measured.
 - [ ] Decide whether `small` is worth 2–3× the transcription time, after trying vocabulary hints.
-- [ ] Have `job_status` print each job's run time. The `jobs` table already stores `created` and `finished`; the tool just doesn't show them, so the 6.3-minute figure in 5.3 came from a direct SQL query.
+- [x] **Job timing (v1.1):** a new `started` column, added automatically to v1.0 databases (tested on a real v1.0 database). `job_status` shows queue wait and run time separately; jobs from v1.0 show their total.
 - [ ] Test `ingest_url` on the Pi's network. Check that downloading is permitted; otherwise use `captions_only=true` or download elsewhere.
 - [ ] Hook up the n8n MCP Client Tool (Pi or VPS n8n).
 - [ ] Speaker diarization (sherpa-onnx segmentation). The `segments.speaker` column already exists and `get_transcript` already prints it.
@@ -149,5 +149,6 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 ## 9. Session notes
 
 - 2026-12-12: v1 pushed to GitHub (private) as commit `45931b5` through the n8n flow "GitHub: push a Drive zip to any KK4HFJ repo".
+- 2026-12-12: v1.1: vocabulary hints, job timing, and a self-test that checks its results (16 checks, exit code 1 on failure; verified both pass and fail paths). GitHub Actions now runs the whole self-test on every push.
 - 2026-12-12: Docs made site-neutral ("the Pi (server)", "your PC"). Repo made public with topics; MIT license added.
 - 2026-12-12: First real Whisper run of `weather_video_v2` completed: 163 segments, 17 "weather" hits, and the hit matched its frame. All four layers (catalog, transcript, search, frames) are verified end to end on real footage. Results added to 5.3 and `docs/test-results/2026-12-12-weather/`.

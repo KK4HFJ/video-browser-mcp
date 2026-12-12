@@ -17,6 +17,7 @@ Env
   VB_ALLOWED_HOSTS  comma list of Host headers allowed (DNS-rebinding guard); empty = guard off
   VB_WHISPER_MODEL  default "small"  (tiny/base/small/medium/large-v3, or a local path)
   VB_WHISPER_COMPUTE default "int8"
+  VB_WHISPER_PROMPT  optional default vocabulary hint passed to Whisper as initial_prompt
   VB_SUB_LANGS      default "en,en-orig,en-US,en-GB"
   VB_YTDLP_COOKIES  optional cookies.txt for yt-dlp (datacenter IPs often need it)
   VB_MAX_HEIGHT     download cap, default 720
@@ -49,6 +50,8 @@ CACHE = DATA / "frames"
 DB_PATH = DATA / "library.db"
 WHISPER_MODEL = os.environ.get("VB_WHISPER_MODEL", "small")
 WHISPER_COMPUTE = os.environ.get("VB_WHISPER_COMPUTE", "int8")
+# Default vocabulary hint for Whisper: names and jargon your videos use (e.g. "PanelWorks, Open-Meteo, MPPT")
+WHISPER_PROMPT = os.environ.get("VB_WHISPER_PROMPT", "").strip()
 SUB_LANGS = [s.strip() for s in os.environ.get("VB_SUB_LANGS", "en,en-orig,en-US,en-GB").split(",") if s.strip()]
 COOKIES = os.environ.get("VB_YTDLP_COOKIES") or None
 MAX_HEIGHT = int(os.environ.get("VB_MAX_HEIGHT", "720"))
@@ -96,10 +99,13 @@ def init_db() -> None:
             );
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, kind TEXT, arg TEXT, status TEXT,
-                result TEXT, error TEXT, created REAL, finished REAL
+                result TEXT, error TEXT, created REAL, finished REAL, started REAL
             );
             """
         )
+        cols = {r[1] for r in con.execute("PRAGMA table_info(jobs)")}
+        if "started" not in cols:  # databases created by v1.0
+            con.execute("ALTER TABLE jobs ADD COLUMN started REAL")
 
 
 # ---------------------------------------------------------------- helpers
@@ -114,6 +120,12 @@ def fmt_ts(sec: float | None) -> str:
     h, rem = divmod(int(sec), 3600)
     m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def fmt_dur(sec: float) -> str:
+    sec = max(0, int(round(sec)))
+    m, s = divmod(sec, 60)
+    return f"{m}m{s:02d}s" if m else f"{s}s"
 
 
 def parse_ts(v: str | float | int) -> float:
@@ -292,11 +304,13 @@ def whisper_model():
     return _whisper
 
 
-def do_transcribe(video_id: str, language: str | None = None) -> str:
+def do_transcribe(video_id: str, language: str | None = None, prompt: str | None = None) -> str:
     row = get_video(video_id)
     with db() as con:
         con.execute("UPDATE videos SET transcript_status='running' WHERE id=?", (video_id,))
-    segments, info = whisper_model().transcribe(row["path"], language=language, vad_filter=True, beam_size=5)
+    hint = (prompt or WHISPER_PROMPT or "").strip() or None
+    segments, info = whisper_model().transcribe(row["path"], language=language, vad_filter=True, beam_size=5,
+                                                initial_prompt=hint)
     segs = [{"start": s.start, "end": s.end, "text": s.text.strip()} for s in segments if s.text.strip()]
     store_segments(video_id, merge_segments(segs), f"whisper:{WHISPER_MODEL}:{info.language}")
     return f"transcribed {len(segs)} segments, language={info.language}"
@@ -371,11 +385,11 @@ def _worker() -> None:
         jid = _jobs.get()
         with db() as con:
             job = con.execute("SELECT * FROM jobs WHERE id=?", (jid,)).fetchone()
-            con.execute("UPDATE jobs SET status='running' WHERE id=?", (jid,))
+            con.execute("UPDATE jobs SET status='running', started=? WHERE id=?", (time.time(), jid))
         try:
             arg = json.loads(job["arg"]) if job["arg"].startswith("{") else {"video_id": job["arg"]}
             if job["kind"] == "transcribe":
-                res = do_transcribe(arg["video_id"], arg.get("language"))
+                res = do_transcribe(arg["video_id"], arg.get("language"), arg.get("prompt"))
             elif job["kind"] == "ingest":
                 res = do_ingest(arg["url"], arg.get("captions_only", False))
             else:
@@ -528,13 +542,17 @@ def ingest_url(url: str, captions_only: bool = False, wait_seconds: int = 90) ->
 
 
 @mcp.tool()
-def transcribe(video_id: str, language: str = "", force: bool = False, wait_seconds: int = 30) -> str:
+def transcribe(video_id: str, language: str = "", force: bool = False, wait_seconds: int = 30,
+               prompt: str = "") -> str:
     """Speech-to-text with Whisper (CPU) for a video lacking captions. force=true replaces an
-    existing transcript. language: ISO code like 'en' or '' to auto-detect. Runs as a job."""
+    existing transcript. language: ISO code like 'en' or '' to auto-detect. prompt: vocabulary hint
+    — names and jargon spoken in the video, e.g. "PanelWorks, Open-Meteo, WEATHER_LON, MPPT" —
+    which fixes misheard proper nouns (overrides VB_WHISPER_PROMPT). Runs as a job; poll job_status."""
     r = get_video(video_id)
     if r["transcript_status"] == "done" and not force:
         return f"{video_id} already has a transcript ({r['transcript_source']}); pass force=true to redo"
-    jid = enqueue("transcribe", json.dumps({"video_id": video_id, "language": language or None}))
+    jid = enqueue("transcribe", json.dumps({"video_id": video_id, "language": language or None,
+                                            "prompt": prompt.strip() or None}))
     return wait_job(jid, wait_seconds)
 
 
@@ -546,7 +564,21 @@ def job_status(job_id: str = "") -> str:
             con.execute("SELECT * FROM jobs ORDER BY created DESC LIMIT 15").fetchall()
     if not rows:
         return "no such job"
-    return "\n".join(f"{r['id']} {r['kind']} {r['status']} arg={r['arg'][:80]} "
+    now = time.time()
+
+    def timing(r) -> str:
+        created, started, finished = r["created"], r["started"], r["finished"]
+        parts = []
+        if started:
+            parts.append(f"waited {fmt_dur(started - created)}")
+            parts.append(f"ran {fmt_dur((finished or now) - started)}" + ("" if finished else " so far"))
+        elif finished:  # finished before v1.1 recorded start times
+            parts.append(f"total {fmt_dur(finished - created)}")
+        else:
+            parts.append(f"queued {fmt_dur(now - created)}")
+        return "[" + ", ".join(parts) + "]"
+
+    return "\n".join(f"{r['id']} {r['kind']} {r['status']} {timing(r)} arg={r['arg'][:80]} "
                      f"{(r['result'] or r['error'] or '')[:300]}" for r in rows)
 
 

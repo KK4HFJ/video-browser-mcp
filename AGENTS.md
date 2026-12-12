@@ -134,6 +134,7 @@ Re-running `setup.sh` is safe: it keeps `.env` and rebuilds. **After editing `.e
 - Scene frames at 00:00, 00:10, 00:20 and 00:30.
 - `bad_id (ERROR)` with a readable "unknown video_id" message. That one is meant to fail.
 - A transcribe job queued or running.
+- The last line reads **`SELFTEST PASS`**, and the script exits 0. On any failure it prints `SELFTEST FAIL` with the failed checks and exits 1, which is the signal to stop and troubleshoot.
 
 Check the Whisper job a minute later with the command the script prints. The test audio is a pure tone with no speech, so `transcribed 0 segments` is a **pass**.
 
@@ -175,7 +176,7 @@ Then ask the client: *"Scan the library, transcribe the new video, then search i
 | `scan_library` | After adding or removing files. Incremental |
 | `list_videos`, `get_video_info` | Find IDs; see duration, chapters, transcript status |
 | `ingest_url` | Download from YouTube or other yt-dlp sites. `captions_only=true` fetches only the caption text |
-| `transcribe` → `job_status` | Whisper runs as a background job; poll `job_status` |
+| `transcribe` → `job_status` | Whisper runs as a background job; poll `job_status`, which shows queue wait and run time. Pass `prompt` with names and jargon spoken in the video |
 | `search_transcripts` | FTS5: `"exact phrase"`, `OR`, `NOT`, `prefix*` |
 | `get_transcript` | Text for a time range (`start`/`end` as seconds or `HH:MM:SS`) |
 | `get_contact_sheet` | **Skim first:** one grid image costs about as much as a single frame |
@@ -198,7 +199,7 @@ A good pattern: search → transcript around the hit → contact sheet of that r
 | HTTP 401 | Token mismatch | Compare `.env` with `printenv VB_TOKEN`, then re-add the client |
 | `ingest_url`: "Sign in to confirm you're not a bot" | YouTube blocks datacenter or shared IPs | Export `cookies.txt` to `data/`, set `VB_YTDLP_COOKIES=/data/cookies.txt`, recreate |
 | `transcribed 0 segments` | No speech in the audio, or the video has no audio track | Expected for the self-test tone |
-| Proper nouns misheard ("lawn" for LON) | Whisper `base` vocabulary | Try the `small` model; vocabulary hints are a planned feature (NOTEBOOK §8) |
+| Proper nouns misheard ("lawn" for LON) | Whisper doesn't know the project's vocabulary | Re-run `transcribe` with `force=true` and `prompt="WEATHER_LON, Open-Meteo, ..."`, or set `VB_WHISPER_PROMPT`; try `small` only if that isn't enough |
 
 **Logs:** `docker compose logs -f --tail 50`
 **Job history:** `docker compose exec -T video-browser python -c "import sqlite3;print(*sqlite3.connect('/data/library.db').execute('select id,kind,status,error,finished-created from jobs order by created desc limit 5'),sep='\n')"`
