@@ -3,7 +3,7 @@
 **Project:** an MCP server that lets Claude, or an n8n agent, browse, search and "watch" a video library.
 **Engineer:** Steve Spence, KK4HFJ. Built with Claude (Opus 5.5).
 **Companion to:** the Playwright agent-browser MCP on the n8n VPS.
-**Status, 2026-12-12:** deployed on the lab Pi (pwserver). All 11 tools pass the self-test. First real-video transcription is in progress.
+**Status, 2026-12-12:** deployed on the lab Pi (pwserver). All 11 tools pass the self-test. Verified end to end on a real 8:30 video: transcript, search, and hit-to-frame.
 
 ---
 
@@ -66,6 +66,8 @@ videos/ + yt-dlp ──► catalog (SQLite) ──► transcripts (captions → 
 9. **Whisper on the Pi:** F7, the Hugging Face 429, was fixed with the offline model folder.
 10. **Claude Code connected** (F8, F9).
 11. **First real video** (`weather_video_v2.mp4`, 8:30, 1920×1080): scan and contact sheet OK; transcription failed (F10). PyAV was pinned below 19 and the image rebuilt in 170 s. The decoder then read all 511 s of audio.
+12. **v1 pushed** to GitHub (private), commit `45931b5`.
+13. **Transcription succeeded** on the fourth attempt, the first after the rebuild: 163 segments. Search and hit-to-frame verified (5.3).
 
 ## 5. Test evidence
 
@@ -93,7 +95,11 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 - Scan: found, ID `4594ce73d0`, 8:30, 1920×1080. The two self-test entries were dropped from the index once their files were deleted.
 - A 4×4 contact sheet alone was enough for Claude to describe the video: the Open-Meteo weather panel, choosing a location on Google Maps, the form designer and its `wx.Fill` mapping dialog, the local Open-Meteo simulator, and a thunderstorm alert frame.
 - After the PyAV pin: `decode_audio` returned 511 s of 16 kHz audio inside the container.
-- Transcription: in progress at the time of writing. See 9.
+- **Transcription:** Whisper `base`, int8, 2 cores on the Pi. Job `5e609721` auto-detected English and produced **163 segments**. Duration was **about 6–10 minutes** for 8:30 of video, roughly 0.7–1.2× real-time. That's bracketed by polling: it was still running at 14:04 and done by 14:07:46. Jobs `3225b2a5`, `7f76dbfa` and `67e243cf` were the three F10 failures before the rebuild.
+- **Search:** `"weather"` returned **17 hits**, 00:00 through 08:04, in under a second.
+- **Hit-to-frame check:** the best hit is 00:00, "This is a weather station panel running on my laptop." The frame at 00:01 shows exactly that panel: 56.4 °F, overcast, wind 5 mph from E with gusts to 7, 86% humidity, 30.00 inHg, and "All normal" on the alerts bar.
+- **Accuracy on `base`:** everyday speech came out clean. The errors were all project-specific names: "lawn" for LON, "OpenMedia" and "OpenMETIO" for Open-Meteo, and "dashsimulator" for `--simulator`. Common words like "weather" still search fine; search on proper nouns would miss. See the hint-prompt item in section 8.
+- Evidence: `docs/test-results/2026-12-12-weather/`, which holds the results report, the 00:01 frame and the 4×4 contact sheet.
 
 ## 6. Faults and root causes
 
@@ -129,7 +135,10 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 
 ## 8. Open items
 
-- [ ] Confirm the first real Whisper transcription (4594ce73d0): segment count, timing and accuracy on `base`. Decide whether `small` is worth 2–3× the time.
+- [x] Confirm the first real Whisper transcription (4594ce73d0): 163 segments, about 6–10 minutes for 8:30, everyday speech accurate (see 5.3).
+- [ ] **Vocabulary hints:** add an optional `prompt` argument to `transcribe`, passed to faster-whisper as `initial_prompt`. It biases recognition toward terms like "Open-Meteo, PanelWorks, WEATHER_LON". This is likely a cheaper fix for proper-noun errors than moving to `small`; try it first.
+- [ ] Decide whether `small` is worth 2–3× the transcription time, after trying vocabulary hints.
+- [ ] Have `job_status` print each job's run time. The `jobs` table already stores `created` and `finished`; the tool just doesn't show them, which is why the timing above is a polled range.
 - [ ] Test `ingest_url` on the facility network. Check that downloading is permitted; otherwise use `captions_only=true` or download elsewhere.
 - [ ] Hook up the n8n MCP Client Tool (Pi or VPS n8n).
 - [ ] Speaker diarization (sherpa-onnx segmentation). The `segments.speaker` column already exists and `get_transcript` already prints it.
@@ -139,4 +148,5 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 
 ## 9. Session notes
 
-- 2026-12-12: Whisper transcription of `weather_video_v2` started after the F10 fix. Result to be recorded here.
+- 2026-12-12: v1 pushed to GitHub (private) as commit `45931b5` through the n8n flow "GitHub: push a Drive zip to any KK4HFJ repo".
+- 2026-12-12: First real Whisper run of `weather_video_v2` completed: 163 segments, 17 "weather" hits, and the hit matched its frame. All four layers (catalog, transcript, search, frames) are verified end to end on real footage. Results added to 5.3 and `docs/test-results/2026-12-12-weather/`.
