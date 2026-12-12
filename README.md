@@ -119,3 +119,6 @@ If `setup.sh` fails with `address already in use`, set `VB_HOST_PORT=8766` (or a
 - **Speaker diarization:** the `segments.speaker` column is already in the schema and printed by `get_transcript`. Fill it with sherpa-onnx segmentation to get "SPEAKER_1:" labels.
 - **`get_clip`:** cut a short MP4 or GIF of a range for sharing.
 - **Frame OCR index:** search on-screen text, not just speech.
+
+## License
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Steve Spence (KK4HFJ).

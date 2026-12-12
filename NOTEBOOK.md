@@ -144,9 +144,10 @@ Same results as 5.1, line for line, including the ARM64 build of the Deno layer,
 - [ ] Speaker diarization (sherpa-onnx segmentation). The `segments.speaker` column already exists and `get_transcript` already prints it.
 - [ ] `get_clip`: export a time range as MP4 or GIF.
 - [ ] OCR index of on-screen text (useful for screen recordings like the weather video).
-- [ ] Choose a license before making the repo public.
+- [x] License: MIT, added 2026-12-12 when the repo was made public.
 
 ## 9. Session notes
 
 - 2026-12-12: v1 pushed to GitHub (private) as commit `45931b5` through the n8n flow "GitHub: push a Drive zip to any KK4HFJ repo".
+- 2026-12-12: Docs made site-neutral ("the Pi (server)", "your PC"). Repo made public with topics; MIT license added.
 - 2026-12-12: First real Whisper run of `weather_video_v2` completed: 163 segments, 17 "weather" hits, and the hit matched its frame. All four layers (catalog, transcript, search, frames) are verified end to end on real footage. Results added to 5.3 and `docs/test-results/2026-12-12-weather/`.
